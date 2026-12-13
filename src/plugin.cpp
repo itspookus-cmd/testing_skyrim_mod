@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include <spdlog/sinks/basic_file_sink.h>
+#include <Windows.h>
 
 namespace {
 
@@ -128,6 +129,96 @@ void DrawEquipment(RE::PlayerCharacter* player)
     }
     spdlog::info("Equipment overlay created; stage {}x{}", width, height);
 }
+// Menu Studio exports are optional; never hide SkyUI without a working toggle.
+constexpr const char* kOwner = "AetherInventory.CharacterView";
+constexpr const char* kPaths[] = {
+    "_root.Menu_mc.inventoryLists", "_root.Menu_mc.itemCardFadeHolder",
+    "_root.Menu_mc.bottomBar"
+};
+bool characterView = false;
+std::array<bool, 3> savedVisible{};
+using SuppressFn = bool (*)(const char*, bool);
+using RegisterFn = bool (*)(const char*, const char*, const char*, void (*)());
+using MenusFn = bool (*)(const char*, const char*);
+using UnregisterFn = bool (*)(const char*);
+template<class T> T StudioExport(const char* name)
+{
+    auto module = ::GetModuleHandleW(L"MenuStudio.dll");
+    return module ? reinterpret_cast<T>(::GetProcAddress(module, name)) : nullptr;
+}
+void RestoreInventory()
+{
+    if (!characterView) return;
+    auto* ui = RE::UI::GetSingleton();
+    if (ui) {
+    auto menu = ui->GetMenu<RE::InventoryMenu>();
+    if (menu && menu->uiMovie) {
+        for (std::size_t i = 0; i < 3; ++i) {
+            V target;
+            if (menu->uiMovie->GetVariable(&target, kPaths[i]) && target.IsDisplayObject())
+                target.SetMember("_visible", V(savedVisible[i]));
+        }
+        V clip;
+        if (menu->uiMovie->GetVariable(&clip, "_root.aetherEquipment"))
+            clip.SetMember("_visible", V(false));
+    }
+    }
+    if (auto suppress = StudioExport<SuppressFn>("MenuStudio_SetItemPreviewSuppressed"))
+        suppress(kOwner, false);
+    characterView = false;
+    spdlog::info("Aether: inventory view restored");
+}
+void ToggleView()
+{
+    auto* ui = RE::UI::GetSingleton();
+    if (!ui || !ui->IsMenuOpen(RE::InventoryMenu::MENU_NAME)) return;
+    if (characterView) { RestoreInventory(); return; }
+    auto menu = ui->GetMenu<RE::InventoryMenu>();
+    auto suppress = StudioExport<SuppressFn>("MenuStudio_SetItemPreviewSuppressed");
+    if (!menu || !menu->uiMovie || !suppress) return;
+    std::array<V, 3> targets;
+    for (std::size_t i = 0; i < 3; ++i) {
+        V visible;
+        if (!menu->uiMovie->GetVariable(&targets[i], kPaths[i]) ||
+            !targets[i].IsDisplayObject() ||
+            !targets[i].GetMember("_visible", &visible) || !visible.IsBool()) {
+            spdlog::warn("Aether: cannot snapshot {}", kPaths[i]);
+            return;
+        }
+        savedVisible[i] = visible.GetBool();
+    }
+    DrawEquipment(RE::PlayerCharacter::GetSingleton());
+    V clip;
+    if (!menu->uiMovie->GetVariable(&clip, "_root.aetherEquipment") || !clip.IsDisplayObject()) return;
+    if (!suppress(kOwner, true)) { clip.SetMember("_visible", V(false)); return; }
+    characterView = true;
+    for (auto& target : targets) {
+        if (!target.SetMember("_visible", V(false))) {
+            RestoreInventory();
+            return;
+        }
+    }
+    clip.SetMember("_visible", V(true));
+    spdlog::info("Aether: character view enabled");
+}
+void RequestToggle()
+{
+    SKSE::GetTaskInterface()->AddUITask([] { ToggleView(); });
+}
+void RegisterToggle()
+{
+    auto reg = StudioExport<RegisterFn>("MenuStudio_RegisterAction");
+    auto menus = StudioExport<MenusFn>("MenuStudio_SetActionMenus");
+    auto unreg = StudioExport<UnregisterFn>("MenuStudio_UnregisterAction");
+    auto suppress = StudioExport<SuppressFn>("MenuStudio_SetItemPreviewSuppressed");
+    if (!reg || !menus || !unreg || !suppress) {
+        spdlog::warn("Aether: Menu Studio toggle API unavailable");
+        return;
+    }
+    if (!reg(kOwner, "Aether: Character / Inventory", "", RequestToggle)) return;
+    if (!menus(kOwner, "InventoryMenu")) { unreg(kOwner); return; }
+    spdlog::info("Aether: Menu Studio toggle registered");
+}
 class InventoryObserver final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
 public:
     RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event,
@@ -140,11 +231,14 @@ public:
             if (player) {
                 auto* right = player->GetEquippedObject(false);
                 auto* left = player->GetEquippedObject(true);
-                DrawEquipment(player);
+                RegisterToggle();
                 spdlog::info("Inventory opened: right={:08X} left={:08X}", right ? right->GetFormID() : 0u, left ? left->GetFormID() : 0u);
                 if (console) console->Print("Aether: inventory opened | right=%08X left=%08X",
                     right ? right->GetFormID() : 0u, left ? left->GetFormID() : 0u);
             }
+        }
+        if (event && event->menuName == RE::InventoryMenu::MENU_NAME && !event->opening) {
+            RestoreInventory();
         }
         return RE::BSEventNotifyControl::kContinue;
     }
