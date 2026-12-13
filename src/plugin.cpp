@@ -24,12 +24,25 @@ void Label(V& clip, const char* id, int depth, double x, double y,
     V field;
     if (!clip.GetMember(id, &field) || !field.IsDisplayObject()) return;
     field.SetMember("selectable", V(false));
-    field.SetMember("text", V(value));
+    field.SetMember("embedFonts", V(true));
+    std::string escaped;
+    for (const char ch : std::string_view(value)) {
+        switch (ch) {
+        case '&': escaped += "&amp;"; break;
+        case '<': escaped += "&lt;"; break;
+        case '>': escaped += "&gt;"; break;
+        default: escaped += ch; break;
+        }
+    }
+    const auto html = std::string("<font face='$EverywhereMediumFont' size='") +
+        std::to_string(static_cast<int>(size)) + "'>" + escaped + "</font>";
+    field.SetMember("html", V(true));
+    field.SetMember("htmlText", V(html.c_str()));
     field.SetMember("textColor", V(color));
     // Use a plain text field, with HTML formatting only for the numeric font size.
     // The item name remains plain text; no markup is accepted from game forms.
     field.SetMember("wordWrap", V(false));
-    (void)size;
+
 }
 
 const char* ItemName(RE::TESForm* item)
