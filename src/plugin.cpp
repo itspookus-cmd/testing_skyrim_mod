@@ -107,16 +107,25 @@ void DrawEquipment(RE::PlayerCharacter* player)
     };
     int depth = 1;
     auto draw = [&](const Entry& entry, double x, double yy) {
-        Rect(clip, x, yy, w, h, 0x14212A, 88);
-        Rect(clip, x, yy, w, 2, 0xB5A17A, 100);
-        Rect(clip, x, yy+h-2, w, 2, 0x65727A, 100);
+        const double bdr = w / 40.0;
+        Rect(clip, x, yy, w, h, 0xFFFFFF, 100);
+        Rect(clip, x+bdr, yy+bdr, w-2*bdr, h-2*bdr, 0x12121F, 100);
+        Rect(clip, x+2*bdr, yy+2*bdr, w-4*bdr, h-4*bdr, 0x1A1A29, 100);
         const auto a = std::string("slot") + std::to_string(depth);
-        Label(clip, a.c_str(), depth++, x+5, yy+1, w-8, h/2, entry.title, 12, 0xB5A17A);
+        Label(clip, a.c_str(), depth++, x+2*w/40, yy+2*w/40, w-4*w/40, h/2-2*w/40, entry.title, 12, 0xB5A17A);
         const auto b = std::string("item") + std::to_string(depth);
-        Label(clip, b.c_str(), depth++, x+5, yy+h/2, w-8, h/2, ItemName(entry.item), 14, 0xFFFFFF);
+        Label(clip, b.c_str(), depth++, x+2*w/40, yy+h/2, w-4*w/40, h/2-2*w/40, ItemName(entry.item), 14, 0xFFFFFF);
     };
     for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+gap));
     for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+gap));
+    // Probe only: do not hide controls until a reversible input mode exists.
+    for (const char* path : {"_root.inventoryLists", "_root.Menu_mc.inventoryLists",
+         "_root.Menu_mc.itemCardFadeHolder", "_root.Menu_mc.bottomBar",
+         "_root.itemCardFadeHolder", "_root.bottomBar"}) {
+        V target;
+        if (movie->GetVariable(&target, path) && target.IsDisplayObject())
+            spdlog::info("Character view candidate: {}", path);
+    }
     spdlog::info("Equipment overlay created; stage {}x{}", width, height);
 }
 class InventoryObserver final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
