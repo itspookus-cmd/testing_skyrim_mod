@@ -7,7 +7,7 @@ on:
       build_windows:
         description: 'Build Windows SKSE DLL (slower; dependency cache enabled)'
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 jobs:
@@ -30,8 +30,8 @@ jobs:
     permissions:
       contents: read
     env:
-      VCPKG_ROOT: ${{ github.workspace }}\\.tools\\vcpkg
-      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\\.cache\\vcpkg-binaries
+      VCPKG_ROOT: ${{ github.workspace }}\.tools\vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.cache\vcpkg-binaries
     steps:
       - uses: actions/checkout@v4
       - name: Cache vcpkg downloads and binary packages
@@ -54,14 +54,19 @@ jobs:
       - name: Configure and build
         shell: pwsh
         run: |
-          $vs = & "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe" -latest -products * -property installationPath
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
           if (-not $vs) { throw "Visual Studio build tools not found" }
-          Import-Module "$vs\\Common7\\Tools\\Microsoft.VisualStudio.DevShell.dll"
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           cmake --preset release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build/release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force package/SKSE/Plugins | Out-Null
+          Copy-Item build/release/AetherInventory.dll package/SKSE/Plugins/
+          Copy-Item docs/install-test.md package/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: AetherInventory-skse-windows
-          path: build/release/AetherInventory.dll
+          path: package/
           if-no-files-found: error
