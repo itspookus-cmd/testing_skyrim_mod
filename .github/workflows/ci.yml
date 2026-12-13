@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_windows:
+        description: 'Build Windows SKSE DLL (slower; dependency cache enabled)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifests and project layout
+        shell: bash
+        run: |
+          python3 -m json.tool vcpkg.json >/dev/null
+          python3 -m json.tool vcpkg-configuration.json >/dev/null
+          python3 -m json.tool CMakePresets.json >/dev/null
+          test -f src/plugin.cpp
+          test -f CMakeLists.txt
+          test -f docs/architecture.md
+  windows-plugin:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_windows
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}\\.tools\\vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\\.cache\\vcpkg-binaries
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache vcpkg downloads and binary packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/vcpkg/downloads
+            .cache/vcpkg-binaries
+          key: vcpkg-windows-2022-v1-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json') }}
+          restore-keys: |
+            vcpkg-windows-2022-v1-
+      - name: Install vcpkg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .tools, .cache/vcpkg-binaries | Out-Null
+          if (!(Test-Path "$env:VCPKG_ROOT/.git")) {
+            git clone --depth 1 https://github.com/microsoft/vcpkg.git "$env:VCPKG_ROOT"
+          }
+          & "$env:VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe" -latest -products * -property installationPath
+          if (-not $vs) { throw "Visual Studio build tools not found" }
+          Import-Module "$vs\\Common7\\Tools\\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cmake --preset release
+          cmake --build build/release --parallel 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AetherInventory-skse-windows
+          path: build/release/AetherInventory.dll
+          if-no-files-found: error
