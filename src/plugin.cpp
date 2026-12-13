@@ -2,6 +2,105 @@
 #include <spdlog/sinks/basic_file_sink.h>
 
 namespace {
+
+using V = RE::GFxValue;
+
+void Rect(V& clip, double x, double y, double w, double h, double color, double alpha)
+{
+    clip.Invoke("beginFill", std::array<V, 2>{V(color), V(alpha)});
+    clip.Invoke("moveTo", std::array<V, 2>{V(x), V(y)});
+    clip.Invoke("lineTo", std::array<V, 2>{V(x+w), V(y)});
+    clip.Invoke("lineTo", std::array<V, 2>{V(x+w), V(y+h)});
+    clip.Invoke("lineTo", std::array<V, 2>{V(x), V(y+h)});
+    clip.Invoke("lineTo", std::array<V, 2>{V(x), V(y)});
+    clip.Invoke("endFill");
+}
+
+void Label(V& clip, const char* id, int depth, double x, double y,
+           double w, double h, const char* value, double size, double color)
+{
+    std::array<V, 6> args{V(id), V(depth), V(x), V(y), V(w), V(h)};
+    if (!clip.Invoke("createTextField", nullptr, args.data(), args.size())) return;
+    V field;
+    if (!clip.GetMember(id, &field) || !field.IsDisplayObject()) return;
+    field.SetMember("selectable", V(false));
+    field.SetMember("text", V(value));
+    field.SetMember("textColor", V(color));
+    // Use a plain text field, with HTML formatting only for the numeric font size.
+    // The item name remains plain text; no markup is accepted from game forms.
+    field.SetMember("wordWrap", V(false));
+    (void)size;
+}
+
+const char* ItemName(RE::TESForm* item)
+{
+    if (!item) return "Empty";
+    const auto* name = item->GetName();
+    return name && *name ? name : "Unnamed item";
+}
+
+void DrawEquipment(RE::PlayerCharacter* player)
+{
+    auto* ui = RE::UI::GetSingleton();
+    if (!ui || !player) return;
+    auto menu = ui->GetMenu<RE::InventoryMenu>();
+    if (!menu || !menu->uiMovie) return;
+    auto* movie = menu->uiMovie.get();
+    V root;
+    if (!movie->GetVariable(&root, "_root") || !root.IsDisplayObject()) {
+        spdlog::warn("Equipment overlay: root unavailable");
+        return;
+    }
+    V old;
+    if (root.GetMember("aetherEquipment", &old) && old.IsDisplayObject()) {
+        old.Invoke("removeMovieClip");
+    }
+    V clip;
+    if (!root.CreateEmptyMovieClip(&clip, "aetherEquipment", 28750)) {
+        spdlog::warn("Equipment overlay: create clip failed");
+        return;
+    }
+    clip.SetMember("enabled", V(false));
+    const auto frame = movie->GetVisibleFrameRect();
+    const double width = frame.right - frame.left;
+    const double height = frame.bottom - frame.top;
+    if (width < 100 || height < 100) {
+        clip.Invoke("removeMovieClip");
+        return;
+    }
+    // Narrow strips beside the character; leave existing inventory controls intact.
+    const double w = width * 0.145;
+    const double h = height * 0.066;
+    const double left = frame.left + width * 0.345;
+    const double right = frame.left + width * 0.64;
+    const double y = frame.top + height * 0.16;
+    using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
+    struct Entry { const char* title; RE::TESForm* item; };
+    const Entry weapons[] = {
+        {"RIGHT HAND", player->GetEquippedObject(false)},
+        {"LEFT HAND", player->GetEquippedObject(true)}
+    };
+    const Entry armor[] = {
+        {"HEAD", player->GetWornArmor(Slot::kHead)},
+        {"CHEST", player->GetWornArmor(Slot::kBody)},
+        {"HANDS", player->GetWornArmor(Slot::kHands)},
+        {"FEET", player->GetWornArmor(Slot::kFeet)},
+        {"AMULET", player->GetWornArmor(Slot::kAmulet)},
+        {"RING", player->GetWornArmor(Slot::kRing)}
+    };
+    int depth = 1;
+    auto draw = [&](const Entry& entry, double x, double yy) {
+        Rect(clip, x, yy, w, h, 0x14212A, 88);
+        Rect(clip, x, yy, 2, h, 0xB5A17A, 100);
+        const auto a = std::string("slot") + std::to_string(depth);
+        Label(clip, a.c_str(), depth++, x+5, yy+1, w-8, h/2, entry.title, 12, 0xB5A17A);
+        const auto b = std::string("item") + std::to_string(depth);
+        Label(clip, b.c_str(), depth++, x+5, yy+h/2, w-8, h/2, ItemName(entry.item), 14, 0xFFFFFF);
+    };
+    for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+4));
+    for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+4));
+    spdlog::info("Equipment overlay created; stage {}x{}", width, height);
+}
 class InventoryObserver final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
 public:
     RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event,
@@ -14,6 +113,7 @@ public:
             if (player) {
                 auto* right = player->GetEquippedObject(false);
                 auto* left = player->GetEquippedObject(true);
+                DrawEquipment(player);
                 spdlog::info("Inventory opened: right={:08X} left={:08X}", right ? right->GetFormID() : 0u, left ? left->GetFormID() : 0u);
                 if (console) console->Print("Aether: inventory opened | right=%08X left=%08X",
                     right ? right->GetFormID() : 0u, left ? left->GetFormID() : 0u);
