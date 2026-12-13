@@ -86,20 +86,33 @@ void DrawEquipment(RE::PlayerCharacter* player)
         return;
     }
     // Narrow strips beside the character; leave existing inventory controls intact.
-    const double h = height * 0.096;
+    const double h = height * 0.108;
     const double w = h;
-    const double left = frame.left + width * 0.20;
-    const double right = frame.left + width * 0.76;
-    const double y = frame.top + height * 0.15;
-    const double gap = height * 0.03;
+    const double left = frame.left + width * 0.5 - height * 0.47 - w;
+    const double right = frame.left + width * 0.5 + height * 0.47;
+    const double y = frame.top + height * 0.12;
+    const double gap = height * 0.018;
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
     struct Entry { const char* title; RE::TESForm* item; };
+    auto* rightHand = player->GetEquippedObject(false);
+    auto* leftHand = player->GetEquippedObject(true);
+    bool twoHanded = false;
+    if (rightHand) {
+        if (auto* weapon = rightHand->As<RE::TESObjectWEAP>()) {
+            twoHanded = weapon->IsTwoHandedSword() || weapon->IsTwoHandedAxe() ||
+                        weapon->IsBow() || weapon->IsCrossbow();
+        }
+    }
+    auto* head = player->GetWornArmor(Slot::kHead);
+    if (!head) head = player->GetWornArmor(Slot::kHair);
+    if (!head) head = player->GetWornArmor(Slot::kCirclet);
+    if (!head) head = player->GetWornArmor(Slot::kLongHair);
     const Entry weapons[] = {
-        {"RIGHT HAND", player->GetEquippedObject(false)},
-        {"LEFT HAND", player->GetEquippedObject(true)}
+        {"RIGHT HAND", rightHand},
+        {twoHanded ? "TWO-HANDED" : "LEFT HAND", twoHanded ? nullptr : leftHand}
     };
     const Entry armor[] = {
-        {"HEAD", player->GetWornArmor(Slot::kHead)},
+        {"HEAD", head},
         {"CHEST", player->GetWornArmor(Slot::kBody)},
         {"HANDS", player->GetWornArmor(Slot::kHands)},
         {"FEET", player->GetWornArmor(Slot::kFeet)},
@@ -115,7 +128,7 @@ void DrawEquipment(RE::PlayerCharacter* player)
         const auto a = std::string("slot") + std::to_string(depth);
         Label(clip, a.c_str(), depth++, x+2*w/40, yy+2*w/40, w-4*w/40, h/2-2*w/40, entry.title, 12, 0xB5A17A);
         const auto b = std::string("item") + std::to_string(depth);
-        Label(clip, b.c_str(), depth++, x+2*w/40, yy+h/2, w-4*w/40, h/2-2*w/40, ItemName(entry.item), 14, 0xFFFFFF);
+        Label(clip, b.c_str(), depth++, x+2*w/40, yy+h/2, w-4*w/40, h/2-2*w/40, (twoHanded && std::string_view(entry.title) == "TWO-HANDED") ? "Occupied" : ItemName(entry.item), 14, 0xFFFFFF);
     };
     for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+gap));
     for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+gap));
