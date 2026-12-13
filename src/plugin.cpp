@@ -56,7 +56,10 @@ void DrawEquipment(RE::PlayerCharacter* player)
         old.Invoke("removeMovieClip");
     }
     V clip;
-    if (!root.CreateEmptyMovieClip(&clip, "aetherEquipment", 28750)) {
+    const std::array<V, 2> clipArgs{V("aetherEquipment"), V(28750)};
+    if (!root.Invoke("createEmptyMovieClip", &clip, clipArgs.data(), clipArgs.size()) ||
+        (!clip.IsDisplayObject() && !root.GetMember("aetherEquipment", &clip)) ||
+        !clip.IsDisplayObject()) {
         spdlog::warn("Equipment overlay: create clip failed");
         return;
     }
