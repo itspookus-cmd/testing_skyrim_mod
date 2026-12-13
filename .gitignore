@@ -1,0 +1,10 @@
+build/
+install/
+out/
+.vs/
+.vscode/
+*.user
+*.suo
+*.pdb
+vcpkg_installed/
+.DS_Store
