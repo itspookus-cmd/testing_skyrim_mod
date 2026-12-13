@@ -32,13 +32,15 @@ jobs:
     env:
       VCPKG_ROOT: ${{ github.workspace }}\.tools\vcpkg
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.cache\vcpkg-binaries
+      VCPKG_DOWNLOADS: ${{ github.workspace }}/.cache/vcpkg-downloads
     steps:
       - uses: actions/checkout@v4
       - name: Cache vcpkg downloads and binary packages
-        uses: actions/cache@v4
+        id: deps-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
-            .tools/vcpkg/downloads
+            .cache/vcpkg-downloads
             .cache/vcpkg-binaries
           key: vcpkg-windows-2022-v1-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json') }}
           restore-keys: |
@@ -65,6 +67,14 @@ jobs:
           New-Item -ItemType Directory -Force package/SKSE/Plugins | Out-Null
           Copy-Item build/release/AetherInventory.dll package/SKSE/Plugins/
           Copy-Item docs/install-test.md package/README.txt
+      - name: Save dependency cache even if compilation fails
+        if: always() && steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cache/vcpkg-downloads
+            .cache/vcpkg-binaries
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with:
           name: AetherInventory-skse-windows
