@@ -69,11 +69,12 @@ void DrawEquipment(RE::PlayerCharacter* player)
         return;
     }
     // Narrow strips beside the character; leave existing inventory controls intact.
-    const double h = height * 0.092;
+    const double h = height * 0.096;
     const double w = h;
-    const double left = frame.left + width * 0.39;
-    const double right = frame.left + width * 0.66;
-    const double y = frame.top + height * 0.16;
+    const double left = frame.left + width * 0.20;
+    const double right = frame.left + width * 0.76;
+    const double y = frame.top + height * 0.15;
+    const double gap = height * 0.03;
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
     struct Entry { const char* title; RE::TESForm* item; };
     const Entry weapons[] = {
@@ -98,8 +99,8 @@ void DrawEquipment(RE::PlayerCharacter* player)
         const auto b = std::string("item") + std::to_string(depth);
         Label(clip, b.c_str(), depth++, x+5, yy+h/2, w-8, h/2, ItemName(entry.item), 14, 0xFFFFFF);
     };
-    for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+4));
-    for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+4));
+    for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+gap));
+    for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+gap));
     spdlog::info("Equipment overlay created; stage {}x{}", width, height);
 }
 class InventoryObserver final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
