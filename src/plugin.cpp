@@ -69,10 +69,10 @@ void DrawEquipment(RE::PlayerCharacter* player)
         return;
     }
     // Narrow strips beside the character; leave existing inventory controls intact.
-    const double w = width * 0.145;
-    const double h = height * 0.066;
-    const double left = frame.left + width * 0.345;
-    const double right = frame.left + width * 0.64;
+    const double h = height * 0.092;
+    const double w = h;
+    const double left = frame.left + width * 0.39;
+    const double right = frame.left + width * 0.66;
     const double y = frame.top + height * 0.16;
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
     struct Entry { const char* title; RE::TESForm* item; };
@@ -91,7 +91,8 @@ void DrawEquipment(RE::PlayerCharacter* player)
     int depth = 1;
     auto draw = [&](const Entry& entry, double x, double yy) {
         Rect(clip, x, yy, w, h, 0x14212A, 88);
-        Rect(clip, x, yy, 2, h, 0xB5A17A, 100);
+        Rect(clip, x, yy, w, 2, 0xB5A17A, 100);
+        Rect(clip, x, yy+h-2, w, 2, 0x65727A, 100);
         const auto a = std::string("slot") + std::to_string(depth);
         Label(clip, a.c_str(), depth++, x+5, yy+1, w-8, h/2, entry.title, 12, 0xB5A17A);
         const auto b = std::string("item") + std::to_string(depth);
