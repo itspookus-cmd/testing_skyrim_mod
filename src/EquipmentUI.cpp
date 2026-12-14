@@ -100,7 +100,7 @@ void DrawEquipment(RE::PlayerCharacter* player)
         const auto a = std::string("slot") + std::to_string(depth);
         Label(clip, a.c_str(), depth++, x+2*w/40, yy+2*w/40, w-4*w/40, h/2-2*w/40, entry.title, 12, 0xB5A17A);
         const auto b = std::string("item") + std::to_string(depth);
-        Label(clip, b.c_str(), depth++, x+2*w/40, yy+h/2, w-4*w/40, h/2-2*w/40, (twoHanded && std::string_view(entry.title) == "TWO-HANDED") ? "Occupied" : ItemName(entry.item), 14, 0xFFFFFF);
+        Label(clip, b.c_str(), depth++, x+2*w/40, yy+h/2, w-4*w/40, h/2-2*w/40, (twoHanded && std::string_view(entry.title) == "TWO-HANDED") ? "Occupied" : entry.displayName.c_str(), 14, 0xFFFFFF);
     };
     for (int i=0; i<2; ++i) draw(weapons[i], left, y+i*(h+gap));
     for (int i=0; i<6; ++i) draw(armor[i], right, y+i*(h+gap));

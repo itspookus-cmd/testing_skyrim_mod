@@ -1,7 +1,7 @@
 #pragma once
 #include "PCH.h"
 namespace Aether {
-struct Entry { const char* title; RE::TESForm* item; };
+struct Entry { const char* title; RE::TESForm* item; std::string displayName; };
 struct EquipmentState { Entry weapons[2]; Entry armor[6]; bool twoHanded; };
 EquipmentState ReadEquipment(RE::PlayerCharacter* player);
 const char* ItemName(RE::TESForm* item);
