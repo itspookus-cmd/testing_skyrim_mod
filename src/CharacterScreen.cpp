@@ -27,6 +27,7 @@ void RestoreInventory()
             clip.SetMember("_visible", V(false));
     }
     }
+    EndCamera();
     SuppressPreview(false);
     characterView = false;
     spdlog::info("Aether: inventory view restored");
@@ -67,6 +68,17 @@ void RequestToggle()
 {
     SKSE::GetTaskInterface()->AddUITask([] { ToggleView(); });
 }
+struct MovieHook {
+    static void Run(RE::InventoryMenu* menu, float interval, std::uint32_t time) {
+        original(menu, interval, time);
+        TickCamera(characterView, interval);
+    }
+    static inline REL::Relocation<decltype(Run)> original;
+    static void Install() {
+        REL::Relocation<std::uintptr_t> table{RE::VTABLE_InventoryMenu[0]};
+        original = table.write_vfunc(0x5, Run);
+    }
+};
 class InventoryObserver final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
 public:
     RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event,
@@ -93,6 +105,6 @@ public:
 };
 InventoryObserver observer;
 }
-void InstallObserver() { if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
+void InstallObserver() { InstallCamera(); MovieHook::Install(); if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
 
 }

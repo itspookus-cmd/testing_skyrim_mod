@@ -10,4 +10,7 @@ bool PreviewAvailable();
 bool SuppressPreview(bool hidden);
 void RegisterToggle(void (*callback)());
 void InstallObserver();
+void InstallCamera();
+void TickCamera(bool wanted, float interval);
+void EndCamera();
 }
