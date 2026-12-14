@@ -3,11 +3,12 @@
 #include <Windows.h>
 #include "FlickCompat.h"
 #include "FUCK_ModelRender.h"
-#include <RE/B/BSModelDB.h>
+#include "ModelDB.h"
 #include <mutex>
 #include <filesystem>
 #include <map>
 #include <atomic>
+#include <cstdio>
 
 namespace Aether {
 namespace {
@@ -66,9 +67,22 @@ void QueueArtwork(RE::TESForm* item, double x, double y, double side) {
     if (!available || !item) return;
     const char* model = nullptr;
     if (auto* weapon = item->As<RE::TESObjectWEAP>()) model = weapon->GetModel();
-    else if (auto* armor = item->As<RE::TESObjectARMO>()) model = armor->GetModel();
+    else if (auto* armor = item->As<RE::TESObjectARMO>()) {
+        // Armour keeps one ground model per sex; prefer the player's, fall back to the other.
+        using Sexes = RE::TESBipedModelForm::Sexes;
+        const auto* base = RE::PlayerCharacter::GetSingleton()->GetActorBase();
+        const int sex = base && base->GetSex() == RE::SEXES::kFemale ? Sexes::kFemale : Sexes::kMale;
+        model = armor->worldModels[sex].GetModel();
+        if (!model || !*model) model = armor->worldModels[1 - sex].GetModel();
+    }
     if (!model || !*model) return;
-    const auto path = std::string("Data/SKSE/Plugins/AetherInventory/Icons/v1_") + std::to_string(item->GetFormID()) + ".png";
+    // Key the cache by plugin + local ID: full form IDs change when the load order does.
+    const auto* file = item->GetFile(0);
+    std::string plugin = file ? std::string(file->GetFilename()) : std::string("Dynamic");
+    for (auto& ch : plugin) if (ch == '.' || ch == ' ') ch = '_';
+    char local[16];
+    std::snprintf(local, sizeof(local), "%06X", file ? item->GetLocalFormID() : item->GetFormID());
+    const auto path = std::string("Data/SKSE/Plugins/AetherInventory/Icons/v1_") + plugin + "_" + local + ".png";
     {
         std::lock_guard lock(mutex);
         tiles.push_back({path, static_cast<float>(x), static_cast<float>(y), static_cast<float>(side)});
@@ -78,8 +92,7 @@ void QueueArtwork(RE::TESForm* item, double x, double y, double side) {
         jobs[path] = 1;
     }
     RE::NiPointer<RE::NiNode> node;
-    RE::BSModelDB::DBTraits::ArgsType args;
-    RE::BSModelDB::Demand(model, node, args);
+    ModelDB::Demand(model, node);
     if (!node) { Finished(path.c_str(), false, nullptr); return; }
     FUCK::ModelRenderRequest req;
     req.model = node.get();
