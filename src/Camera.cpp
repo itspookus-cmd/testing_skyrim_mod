@@ -26,7 +26,7 @@ void EndCamera() {
 }
 void TickCamera(bool wanted, float interval) {
     if (!connected) return;
-    if (!wanted) { EndCamera(); return; }
+    if (!wanted || !Layout().centerCamera) { EndCamera(); return; }
     if (client.skipped) return;
     if (!client.owned) {
         auto* player = RE::PlayerCharacter::GetSingleton();
@@ -45,7 +45,7 @@ void TickCamera(bool wanted, float interval) {
         options.base = FUCK::CameraBase::kThirdPerson;
         options.flags = F::kContinueView | F::kNoKeyboard | F::kFollowPose | F::kRunPhysics | F::kRunEffects;
         options.startFramed = true;
-        options.framingRect = {0.0f, 0.0f, 0.82f};
+        options.framingRect = {Layout().cameraX, Layout().cameraY, Layout().zoom};
         if (!FUCK::BeginCameraSession(options)) { client.skipped = true; return; }
         client.owned = true;
         FUCK::SetCameraUpperBody(&client, false);

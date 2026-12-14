@@ -66,6 +66,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force package/SKSE/Plugins | Out-Null
           Copy-Item build/release/AetherInventory.dll package/SKSE/Plugins/
+          Copy-Item config/AetherInventory.ini package/SKSE/Plugins/
           Copy-Item docs/install-test.md package/README.txt
       - name: Save dependency cache even if compilation fails
         if: always() && steps.deps-cache.outputs.cache-hit != 'true'

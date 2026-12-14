@@ -50,6 +50,7 @@ void ToggleView()
         }
         savedVisible[i] = visible.GetBool();
     }
+    LoadLayout();
     DrawEquipment(RE::PlayerCharacter::GetSingleton());
     V clip;
     if (!menu->uiMovie->GetVariable(&clip, "_root.aetherEquipment") || !clip.IsDisplayObject()) return;

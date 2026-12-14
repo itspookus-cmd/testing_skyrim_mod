@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include "Modules.h"
+#include <algorithm>
 
 namespace Aether {
 namespace {
@@ -79,12 +80,13 @@ void DrawEquipment(RE::PlayerCharacter* player)
         return;
     }
     // Narrow strips beside the character; leave existing inventory controls intact.
-    const double h = height * 0.108;
+    const auto& layout = Layout();
+    const double h = height * layout.tile;
     const double w = h;
-    const double left = frame.left + width * 0.5 - height * 0.47 - w;
-    const double right = frame.left + width * 0.5 + height * 0.47;
-    const double y = frame.top + height * 0.12;
-    const double gap = height * 0.018;
+    const double left = std::max<double>(frame.left, frame.left + width * 0.5 - height * layout.left - w);
+    const double right = std::min<double>(frame.right - w, frame.left + width * 0.5 + height * layout.right);
+    const double y = frame.top + height * layout.top;
+    const double gap = height * layout.gap;
     const auto equipment = ReadEquipment(player);
     const auto& weapons = equipment.weapons;
     const auto& armor = equipment.armor;

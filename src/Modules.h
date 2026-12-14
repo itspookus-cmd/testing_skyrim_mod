@@ -10,6 +10,13 @@ bool PreviewAvailable();
 bool SuppressPreview(bool hidden);
 void RegisterToggle(void (*callback)());
 void InstallObserver();
+struct LayoutSettings {
+    double tile = 0.108, gap = 0.018, left = 0.47, right = 0.47, top = 0.12;
+    float zoom = 0.82f, cameraX = 0.0f, cameraY = 0.0f;
+    bool centerCamera = true;
+};
+const LayoutSettings& Layout();
+void LoadLayout();
 void InstallCamera();
 void TickCamera(bool wanted, float interval);
 void EndCamera();
