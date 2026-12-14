@@ -31,7 +31,7 @@ struct Model {
     std::array<SlotView, 12> slots;  // 0-5 left column, 6-11 right column
     std::string title;
     bool header = true, footer = true;
-    double tile = 0.102, gap = 0.0105, left = 0.47, right = 0.47, top = 0.187;
+    double tile = 0.104, gap = 0.0085, left = 0.47, right = 0.47, top = 0.187;
 };
 
 std::mutex mutex;

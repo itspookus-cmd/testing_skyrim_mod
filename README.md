@@ -1,6 +1,6 @@
 # Aether Inventory — Destiny-inspired Skyrim character screen
 
-**Status:** foundation / prototype. This repository does **not** yet replace Skyrim's inventory or render a live 3D character.
+**Status:** prototype. In the inventory, a Menu Studio action toggles a Destiny-style *Character View*: the live player (Show Player In Inventory + Menu Studio) framed by rarity-coloured loadout tiles, stats, header and footer drawn through FLICK. Read-only so far: nothing is equipped from this view. See `docs/destiny-screen.md`.
 
 A Skyrim Special Edition / Anniversary Edition experiment: an equipment screen with a centered live player, left-side weapon slots, right-side apparel slots, a subdued studio background, item inspection and controller-friendly navigation. Visual references are design inspiration; no Destiny assets are included.
 

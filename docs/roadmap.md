@@ -6,9 +6,12 @@
 - [ ] Confirm first Windows DLL build in Actions (first run may uncover toolchain or registry issues).
 - [ ] Test plugin loading and runtime versions with SKSE logs.
 - [ ] Prove live character preview with selected camera/menu stack.
-- [ ] Implement visible SWF shell with left / middle / right responsive layout.
-- [ ] Read real equipment and inventory data; show icon and stats fallback.
-- [ ] Implement safe equip/unequip flow, item comparisons, controller and keyboard navigation.
+- [x] Implement left / middle / right responsive layout (Phase 6: FLICK overlay, Scaleform fallback).
+- [x] Read real equipment and inventory data; rendered item art, rarity tiers, vitals. See `destiny-screen.md`.
+- [ ] Verify Phase 6 in game: armour figure, input guard, hover, resolutions.
+- [ ] Live header tabs (switch to Map / Skills / Magic / Journal).
+- [x] Controller and keyboard selection navigation in Character View.
+- [ ] Implement safe equip/unequip flow and item comparisons (Equip / Favorite / Inspect hints from the mockup).
 - [ ] Integrate lighting/backdrop; test scene, camera and UI mod interoperability.
 - [ ] Package SKSE DLL and SWF assets in mod-manager-friendly Data layout.
 

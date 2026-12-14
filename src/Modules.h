@@ -55,7 +55,7 @@ void RegisterToggle(void (*callback)());
 void InstallObserver();
 
 struct LayoutSettings {
-    double tile = 0.102, gap = 0.0105, left = 0.47, right = 0.47, top = 0.187;
+    double tile = 0.104, gap = 0.0085, left = 0.47, right = 0.47, top = 0.187;
     float zoom = 0.82f, cameraX = 0.0f, cameraY = 0.0f;
     bool centerCamera = true;
     std::string title = "DRAGONBORN";
