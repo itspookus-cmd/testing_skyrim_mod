@@ -9,6 +9,7 @@ constexpr const char* kPaths[] = {
     "_root.Menu_mc.bottomBar"
 };
 bool characterView = false;
+float refreshTimer = 0.0f;
 std::array<bool, 3> savedVisible{};
 void RestoreInventory()
 {
@@ -27,7 +28,7 @@ void RestoreInventory()
             clip.SetMember("_visible", V(false));
     }
     }
-    SetArtworkVisible(false);
+    CloseScreen();
     EndCamera();
     SuppressPreview(false);
     characterView = false;
@@ -52,10 +53,19 @@ void ToggleView()
         savedVisible[i] = visible.GetBool();
     }
     LoadLayout();
-    DrawEquipment(RE::PlayerCharacter::GetSingleton());
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    // FLICK present: the full character screen is drawn as an overlay. Otherwise fall back
+    // to the plain Scaleform tiles inside the inventory movie.
+    const bool overlay = ScreenAvailable();
     V clip;
-    if (!menu->uiMovie->GetVariable(&clip, "_root.aetherEquipment") || !clip.IsDisplayObject()) return;
-    if (!SuppressPreview(true)) { clip.SetMember("_visible", V(false)); return; }
+    if (!overlay) {
+        DrawEquipment(player);
+        if (!menu->uiMovie->GetVariable(&clip, "_root.aetherEquipment") || !clip.IsDisplayObject()) return;
+    }
+    if (!SuppressPreview(true)) {
+        if (!overlay) clip.SetMember("_visible", V(false));
+        return;
+    }
     characterView = true;
     for (auto& target : targets) {
         if (!target.SetMember("_visible", V(false))) {
@@ -63,9 +73,10 @@ void ToggleView()
             return;
         }
     }
-    clip.SetMember("_visible", V(true));
-    SetArtworkVisible(true);
-    spdlog::info("Aether: character view enabled");
+    if (overlay) OpenScreen(player);
+    else clip.SetMember("_visible", V(true));
+    refreshTimer = 0.0f;
+    spdlog::info("Aether: character view enabled (overlay={})", overlay);
 }
 void RequestToggle()
 {
@@ -75,6 +86,11 @@ struct MovieHook {
     static void Run(RE::InventoryMenu* menu, float interval, std::uint32_t time) {
         original(menu, interval, time);
         TickCamera(characterView, interval);
+        // Health/magicka/stamina, gold and carry weight can change while the screen is up.
+        if (characterView && (refreshTimer += interval) >= 0.25f) {
+            refreshTimer = 0.0f;
+            RefreshScreen(RE::PlayerCharacter::GetSingleton());
+        }
     }
     static inline REL::Relocation<decltype(Run)> original;
     static void Install() {
@@ -108,6 +124,6 @@ public:
 };
 InventoryObserver observer;
 }
-void InstallObserver() { InstallCamera(); InstallArtwork(); MovieHook::Install(); if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
+void InstallObserver() { InstallCamera(); InstallScreen(); MovieHook::Install(); if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
 
 }

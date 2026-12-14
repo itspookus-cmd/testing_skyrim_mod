@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cwchar>
+#include <string>
 
 namespace Aether {
 namespace {
@@ -17,6 +18,16 @@ double Read(const wchar_t* section, const wchar_t* key, double fallback, double 
     if (end == buffer || *end != L'\0' || !std::isfinite(value)) return fallback;
     return std::clamp(value, lo, hi);
 }
+std::string ReadText(const char* section, const char* key, const std::string& fallback) {
+    char buffer[128]{};
+    const char sentinel[] = "\x01";
+    GetPrivateProfileStringA(section, key, sentinel, buffer, sizeof(buffer), ".\\Data\\SKSE\\Plugins\\AetherInventory.ini");
+    if (std::string_view(buffer) == sentinel) return fallback;
+    std::string text(buffer);
+    // Keep to printable ASCII: the title is drawn with the game font, char by char.
+    std::erase_if(text, [](char ch) { return ch < 0x20 || ch > 0x7E; });
+    return text;
+}
 }
 const LayoutSettings& Layout() { return settings; }
 void LoadLayout() {
@@ -27,11 +38,14 @@ void LoadLayout() {
     v.right = Read(L"Layout", L"Right", v.right, 0.12, 0.65);
     v.top = Read(L"Layout", L"Top", v.top, 0.02, 0.30);
     v.tile = std::min(v.tile, (0.96 - v.top - 5 * v.gap) / 6);
+    v.title = ReadText("Screen", "Title", v.title);
+    v.header = Read(L"Screen", L"Header", 1, 0, 1) != 0;
+    v.footer = Read(L"Screen", L"Footer", 1, 0, 1) != 0;
     v.centerCamera = Read(L"Camera", L"Enabled", 1, 0, 1) != 0;
     v.zoom = static_cast<float>(Read(L"Camera", L"Zoom", v.zoom, 0.30, 0.98));
     v.cameraX = static_cast<float>(Read(L"Camera", L"X", v.cameraX, -0.5, 0.5));
     v.cameraY = static_cast<float>(Read(L"Camera", L"Y", v.cameraY, -0.5, 0.5));
     settings = v;
-    spdlog::info("Aether layout: tile={} gap={} left={} right={} top={} zoom={}", v.tile, v.gap, v.left, v.right, v.top, v.zoom);
+    spdlog::info("Aether layout: tile={} gap={} left={} right={} top={} zoom={} title='{}'", v.tile, v.gap, v.left, v.right, v.top, v.zoom, v.title);
 }
 }
