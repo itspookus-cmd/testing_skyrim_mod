@@ -91,8 +91,10 @@ void DrawEquipment(RE::PlayerCharacter* player)
     const auto& weapons = equipment.weapons;
     const auto& armor = equipment.armor;
     const bool twoHanded = equipment.twoHanded;
+    ClearArtwork();
     int depth = 1;
     auto draw = [&](const Entry& entry, double x, double yy) {
+        QueueArtwork(entry.item, x, yy, w);
         const double bdr = w / 40.0;
         Rect(clip, x, yy, w, h, 0xFFFFFF, 100);
         Rect(clip, x+bdr, yy+bdr, w-2*bdr, h-2*bdr, 0x12121F, 100);

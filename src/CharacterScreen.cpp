@@ -27,6 +27,7 @@ void RestoreInventory()
             clip.SetMember("_visible", V(false));
     }
     }
+    SetArtworkVisible(false);
     EndCamera();
     SuppressPreview(false);
     characterView = false;
@@ -63,6 +64,7 @@ void ToggleView()
         }
     }
     clip.SetMember("_visible", V(true));
+    SetArtworkVisible(true);
     spdlog::info("Aether: character view enabled");
 }
 void RequestToggle()
@@ -106,6 +108,6 @@ public:
 };
 InventoryObserver observer;
 }
-void InstallObserver() { InstallCamera(); MovieHook::Install(); if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
+void InstallObserver() { InstallCamera(); InstallArtwork(); MovieHook::Install(); if (auto* ui = RE::UI::GetSingleton()) { ui->AddEventSink<RE::MenuOpenCloseEvent>(&observer); spdlog::info("Menu event sink registered"); } }
 
 }

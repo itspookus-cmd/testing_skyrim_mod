@@ -20,4 +20,8 @@ void LoadLayout();
 void InstallCamera();
 void TickCamera(bool wanted, float interval);
 void EndCamera();
+void InstallArtwork();
+void SetArtworkVisible(bool visible);
+void ClearArtwork();
+void QueueArtwork(RE::TESForm* item, double x, double y, double side);
 }
