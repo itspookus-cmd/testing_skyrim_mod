@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include "Modules.h"
+#include <Windows.h>
 #include <algorithm>
 #include <cmath>
 
@@ -141,6 +142,32 @@ RE::TESObjectWEAP* FavouriteWeapon(const Inventory& inventory, bool (*accept)(co
     }
     return best;
 }
+
+// Raw reads of engine memory that depend on runtime-specific layouts. Each sits in a plain
+// function (no objects needing unwinding) so MSVC's __try can turn a bad read into "unknown"
+// instead of a crash to desktop.
+bool TryLevelProgress(RE::PlayerCharacter* player, float* xp, float* threshold)
+{
+    __try {
+        const auto* skills = player->GetInfoRuntimeData().skills;
+        if (!skills || !skills->data) return false;
+        *xp = skills->data->xp;
+        *threshold = skills->data->levelThreshold;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool TryArmorRating(RE::PlayerCharacter* player, float* out)
+{
+    __try {
+        *out = player->CalcArmorRating();
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
 }
 
 const char* ItemName(RE::TESForm* item)
@@ -245,7 +272,13 @@ Vitals ReadVitals(RE::PlayerCharacter* player)
     // Gear rating (skill and perks applied) plus magical armour such as Oakflesh.
     // Verify against SkyUI's own armour figure in game; see docs/destiny-screen.md.
     spdlog::info("Aether step: armour rating");
-    v.armor = round(player->CalcArmorRating() + av->GetActorValue(RE::ActorValue::kDamageResist));
+    float rating = 0.0f;
+    if (!TryArmorRating(player, &rating) || !std::isfinite(rating) || rating < 0.0f || rating > 100000.0f) {
+        spdlog::warn("Aether: armour rating unreadable on this runtime; showing magical armour only");
+        rating = 0.0f;
+    }
+    v.armor = round(rating + av->GetActorValue(RE::ActorValue::kDamageResist));
+    spdlog::info("Aether step: health, magicka, stamina, carry weight, gold");
     v.health = round(av->GetActorValue(RE::ActorValue::kHealth));
     v.magicka = round(av->GetActorValue(RE::ActorValue::kMagicka));
     v.stamina = round(av->GetActorValue(RE::ActorValue::kStamina));
@@ -265,9 +298,13 @@ Identity ReadIdentity(RE::PlayerCharacter* player)
     id.race = race && race->GetName() && *race->GetName() ? race->GetName() : "";
     id.level = player->GetLevel();
     spdlog::info("Aether step: level progress");
-    const auto* skills = player->GetInfoRuntimeData().skills;
-    if (skills && skills->data && skills->data->levelThreshold > 0.0f)
-        id.xp = std::clamp(skills->data->xp / skills->data->levelThreshold, 0.0f, 1.0f);
+    float xp = 0.0f, threshold = 0.0f;
+    if (TryLevelProgress(player, &xp, &threshold) && std::isfinite(xp) && std::isfinite(threshold) &&
+        threshold > 0.0f && threshold < 1.0e7f) {
+        id.xp = std::clamp(xp / threshold, 0.0f, 1.0f);
+    } else {
+        spdlog::warn("Aether: level progress unreadable on this runtime; XP bar left empty");
+    }
     return id;
 }
 }
