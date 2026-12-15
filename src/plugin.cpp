@@ -11,7 +11,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse)
         spdlog::set_default_logger(std::make_shared<spdlog::logger>("Aether", sink));
         spdlog::flush_on(spdlog::level::info);
     }
-    spdlog::info("Aether diagnostic loaded");
+    spdlog::info("Aether diagnostic loaded; Skyrim runtime {}", REL::Module::get().version().string("."));
     SKSE::GetMessagingInterface()->RegisterListener([](SKSE::MessagingInterface::Message* message) {
         spdlog::info("SKSE message {}", message->type);
         if (message->type == SKSE::MessagingInterface::kDataLoaded) {

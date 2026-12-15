@@ -63,8 +63,10 @@ std::string RequestArtwork(RE::TESForm* item)
         if (std::filesystem::exists(path, ec)) { jobs[path] = kReady; return path; }
         jobs[path] = kRendering;
     }
+    spdlog::info("Aether step: loading model {}", model);
     RE::NiPointer<RE::NiNode> node;
     ModelDB::Demand(model, node);
+    spdlog::info("Aether step: model loaded={}, queueing render", node != nullptr);
     if (!node) { Finished(path.c_str(), false, nullptr); return path; }
     FUCK::ModelRenderRequest req;
     req.model = node.get();

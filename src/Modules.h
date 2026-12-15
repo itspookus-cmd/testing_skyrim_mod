@@ -60,6 +60,8 @@ struct LayoutSettings {
     bool centerCamera = true;
     std::string title = "DRAGONBORN";
     bool header = true, footer = true;
+    bool overlay = true;   // [Screen] Overlay: 0 forces the plain Scaleform tiles
+    bool artwork = true;   // [Screen] Artwork: 0 skips rendering item models
 };
 const LayoutSettings& Layout();
 void LoadLayout();

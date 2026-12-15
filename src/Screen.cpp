@@ -37,6 +37,7 @@ struct Model {
 std::mutex mutex;
 Model model;
 std::atomic_bool visible{false};
+std::atomic_int framesLogged{0};
 std::atomic_int selected{kRightHand};
 bool available = false;
 constexpr int kSlots = 12;
@@ -528,6 +529,14 @@ public:
     void Draw() override
     {
         if (!visible.load()) return;
+        const bool logFrame = framesLogged.load() < 1;
+        if (logFrame) spdlog::info("Aether step: first frame begins");
+        DrawScreen();
+        if (logFrame) { framesLogged.store(1); spdlog::info("Aether step: first frame done"); }
+    }
+
+    void DrawScreen()
+    {
         Model m;
         {
             std::lock_guard lock(mutex);
@@ -593,7 +602,7 @@ SlotView View(const Entry& e)
     v.glyph = e.glyph;
     v.stowed = e.stowed;
     v.occupied = e.occupied;
-    if (e.item) v.art = RequestArtwork(e.item);
+    if (e.item && Layout().artwork) v.art = RequestArtwork(e.item);
     return v;
 }
 }
@@ -610,10 +619,15 @@ void InstallScreen()
 void OpenScreen(RE::PlayerCharacter* player)
 {
     if (!available || !player) return;
+    // Step markers: the log is flushed per line, so the last one shows where a crash happened.
+    spdlog::info("Aether step: reading equipment");
     const auto equipment = ReadEquipment(player);
     Model next;
+    spdlog::info("Aether step: reading identity");
     next.id = ReadIdentity(player);
+    spdlog::info("Aether step: reading vitals");
     next.vitals = ReadVitals(player);
+    spdlog::info("Aether step: requesting artwork (enabled={})", Layout().artwork);
     for (int i = 0; i < 6; ++i) {
         next.slots[i] = View(equipment.left[i]);
         next.slots[6 + i] = View(equipment.right[i]);
@@ -632,7 +646,9 @@ void OpenScreen(RE::PlayerCharacter* player)
         model = std::move(next);
     }
     selected.store(kRightHand);
+    framesLogged = 0;
     visible.store(true);
+    spdlog::info("Aether step: screen shown, waiting for first frame");
 }
 
 void RefreshScreen(RE::PlayerCharacter* player)

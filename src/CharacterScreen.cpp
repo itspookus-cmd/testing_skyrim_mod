@@ -36,6 +36,7 @@ void RestoreInventory()
 }
 void ToggleView()
 {
+    spdlog::info("Aether step: toggle requested (characterView={})", characterView);
     auto* ui = RE::UI::GetSingleton();
     if (!ui || !ui->IsMenuOpen(RE::InventoryMenu::MENU_NAME)) return;
     if (characterView) { RestoreInventory(); return; }
@@ -56,7 +57,7 @@ void ToggleView()
     auto* player = RE::PlayerCharacter::GetSingleton();
     // FLICK present: the full character screen is drawn as an overlay. Otherwise fall back
     // to the plain Scaleform tiles inside the inventory movie.
-    const bool overlay = ScreenAvailable();
+    const bool overlay = ScreenAvailable() && Layout().overlay;
     V clip;
     if (!overlay) {
         DrawEquipment(player);

@@ -41,11 +41,13 @@ void LoadLayout() {
     v.title = ReadText("Screen", "Title", v.title);
     v.header = Read(L"Screen", L"Header", 1, 0, 1) != 0;
     v.footer = Read(L"Screen", L"Footer", 1, 0, 1) != 0;
+    v.overlay = Read(L"Screen", L"Overlay", 1, 0, 1) != 0;
+    v.artwork = Read(L"Screen", L"Artwork", 1, 0, 1) != 0;
     v.centerCamera = Read(L"Camera", L"Enabled", 1, 0, 1) != 0;
     v.zoom = static_cast<float>(Read(L"Camera", L"Zoom", v.zoom, 0.30, 0.98));
     v.cameraX = static_cast<float>(Read(L"Camera", L"X", v.cameraX, -0.5, 0.5));
     v.cameraY = static_cast<float>(Read(L"Camera", L"Y", v.cameraY, -0.5, 0.5));
     settings = v;
-    spdlog::info("Aether layout: tile={} gap={} left={} right={} top={} zoom={} title='{}'", v.tile, v.gap, v.left, v.right, v.top, v.zoom, v.title);
+    spdlog::info("Aether layout: tile={} gap={} left={} right={} top={} zoom={} title='{}' overlay={} artwork={}", v.tile, v.gap, v.left, v.right, v.top, v.zoom, v.title, v.overlay, v.artwork);
 }
 }

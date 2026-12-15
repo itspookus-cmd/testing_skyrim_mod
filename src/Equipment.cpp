@@ -169,6 +169,7 @@ EquipmentState ReadEquipment(RE::PlayerCharacter* player)
     if (!head) head = player->GetWornArmor(Slot::kCirclet);
     if (!head) head = player->GetWornArmor(Slot::kLongHair);
 
+    spdlog::info("Aether step: inventory scan");
     // One inventory pass covers instance names, enchantments and favourites.
     const auto inventory = player->GetInventory([](RE::TESBoundObject& object) {
         return object.IsWeapon() || object.IsArmor() || object.IsAmmo() || object.Is(RE::FormType::Light);
@@ -176,6 +177,7 @@ EquipmentState ReadEquipment(RE::PlayerCharacter* player)
 
     auto* rightWeapon = rightHand ? rightHand->As<RE::TESObjectWEAP>() : nullptr;
     auto* leftWeapon = leftHand ? leftHand->As<RE::TESObjectWEAP>() : nullptr;
+    spdlog::info("Aether step: selected power");
     auto* power = player->GetActorRuntimeData().selectedPower;
 
     auto& l = result.left;
@@ -242,6 +244,7 @@ Vitals ReadVitals(RE::PlayerCharacter* player)
     auto round = [](float value) { return static_cast<int>(std::lround(std::max(0.0f, value))); };
     // Gear rating (skill and perks applied) plus magical armour such as Oakflesh.
     // Verify against SkyUI's own armour figure in game; see docs/destiny-screen.md.
+    spdlog::info("Aether step: armour rating");
     v.armor = round(player->CalcArmorRating() + av->GetActorValue(RE::ActorValue::kDamageResist));
     v.health = round(av->GetActorValue(RE::ActorValue::kHealth));
     v.magicka = round(av->GetActorValue(RE::ActorValue::kMagicka));
@@ -261,6 +264,7 @@ Identity ReadIdentity(RE::PlayerCharacter* player)
     const auto* race = player->GetRace();
     id.race = race && race->GetName() && *race->GetName() ? race->GetName() : "";
     id.level = player->GetLevel();
+    spdlog::info("Aether step: level progress");
     const auto* skills = player->GetInfoRuntimeData().skills;
     if (skills && skills->data && skills->data->levelThreshold > 0.0f)
         id.xp = std::clamp(skills->data->xp / skills->data->levelThreshold, 0.0f, 1.0f);
